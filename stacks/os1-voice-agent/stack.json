@@ -13,7 +13,7 @@
       "path": "components/agent-gateway",
       "installOrder": 10,
       "required": true,
-      "notes": "OpenClaw gateway + voice proxy. Default primary model is Qwen2.5-14B; patched to Claude Sonnet by primary-llm component if key is provided."
+      "notes": "OpenClaw gateway + voice proxy. /v1 requires VOICE_PROXY_TOKEN. Worker is limited to workspace files, memory, and web lookup. Default primary model is Qwen2.5-14B; patched to Claude Sonnet by primary-llm component if key is provided."
     },
     {
       "id": "primary-llm",

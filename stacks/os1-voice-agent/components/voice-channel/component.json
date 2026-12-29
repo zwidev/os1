@@ -11,5 +11,5 @@
     "routesToService": "voice-proxy",
     "localTarget": "http://127.0.0.1:18790"
   },
-  "notes": "On a tenant VPS the proxy is reached via the tenant domain through the base reverse proxy; no tunnel needed. The registration script PATCHes the ElevenLabs agent to use custom-llm at the public URL."
+  "notes": "On a tenant VPS the proxy is reached via the tenant domain through the base reverse proxy; no tunnel needed. The registration script stores VOICE_PROXY_TOKEN as an ElevenLabs workspace secret and PATCHes the agent so custom-LLM calls send Authorization: Bearer."
 }

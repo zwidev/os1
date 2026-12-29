@@ -11,6 +11,7 @@
 #   TENANT_PUBLIC_URL          e.g. https://acme.zencore.solutions
 # Optional:
 #   GATEWAY_TOKEN              generated if unset
+#   VOICE_PROXY_TOKEN          generated if unset; ElevenLabs must send it
 #   PULL_FALLBACK_MODEL=true   also pull a local fallback chat model
 set -euo pipefail
 

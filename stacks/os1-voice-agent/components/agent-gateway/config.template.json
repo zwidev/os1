@@ -31,7 +31,8 @@
       "denyCommands": [
         "camera.snap", "camera.clip", "screen.record",
         "contacts.add", "calendar.add", "reminders.add",
-        "sms.send", "sms.search"
+        "sms.send", "sms.search",
+        "system.run"
       ]
     }
   },
@@ -39,7 +40,28 @@
     "backend": "builtin"
   },
   "tools": {
-    "profile": "coding"
+    "profile": "coding",
+    "deny": [
+      "group:runtime",
+      "group:github",
+      "group:automation",
+      "group:ui",
+      "group:nodes",
+      "group:messaging",
+      "sessions_spawn",
+      "sessions_send",
+      "subagents",
+      "secrets",
+      "exec",
+      "process",
+      "code_execution"
+    ],
+    "fs": { "workspaceOnly": true },
+    "exec": {
+      "security": "deny",
+      "ask": "always"
+    },
+    "elevated": { "enabled": false }
   },
   "plugins": {
     "entries": {

@@ -36,7 +36,7 @@
   capabilities: [
     "Real-time voice conversation (local Qwen2.5-14B, no API key required)",
     "Optional Claude Sonnet upgrade — supply Anthropic key at setup",
-    "Background file/code/system task execution via OpenClaw",
+    "Background workspace file, memory, and lookup tasks via OpenClaw",
     "Cross-session Obsidian memory with nightly dreaming",
   ],
   version: "0.2.0",
