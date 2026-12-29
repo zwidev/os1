@@ -1,6 +1,6 @@
 # OS1 Voice Agent — ZenCore Stack
 
-Real-time voice AI. ElevenLabs voice talks to **Claude** for fast, natural conversation; an **OpenClaw** agent performs file/code/system tasks in the background; **Obsidian-backed memory** recalls context across sessions.
+Real-time voice AI. ElevenLabs voice talks to **Claude** for fast, natural conversation; an **OpenClaw** agent performs workspace file, memory, and lookup tasks in the background; **Obsidian-backed memory** recalls context across sessions.
 
 ## Architecture
 
@@ -19,6 +19,8 @@ Real-time voice AI. ElevenLabs voice talks to **Claude** for fast, natural conve
 ```
 
 **Why the split:** ElevenLabs caps the LLM response at ~15s. Conversation via Claude is fast and always replies in time. Real tasks (which can take 20–60s+) are handed to OpenClaw's worker in the background and reported back on the next voice turn.
+
+The public `/v1` route is authenticated. ElevenLabs stores `VOICE_PROXY_TOKEN` as a workspace secret and sends `Authorization: Bearer <token>` on every custom-LLM call. The proxy fails closed if that token is missing. The background worker can edit files in the workspace, use memory, and look things up; shell/runtime tools and paths outside the workspace are denied.
 
 ## Components (installOrder)
 
@@ -53,7 +55,12 @@ sudo PRIMARY_LLM_API_KEY=... ELEVENLABS_API_KEY=... ELEVENLABS_AGENT_ID=... \
      bash stacks/os1-voice-agent/install.sh
 ```
 
-Health: `curl -s http://127.0.0.1:18790/health` → `{"status":"ok"}`.
+If `VOICE_PROXY_TOKEN` is unset, install generates one and stores it in `/opt/os1/agent-gateway/voice-proxy.env` (mode 0600). Re-running install reuses that token and updates the ElevenLabs secret.
+
+Health: `curl -s http://127.0.0.1:18790/health` → `{"status":"ok","authConfigured":true}`.
+
+Authenticated model list (local):
+`curl -s -H "Authorization: Bearer $VOICE_PROXY_TOKEN" http://127.0.0.1:18790/v1/models`
 
 ## Security / export policy
 
@@ -61,3 +68,5 @@ Health: `curl -s http://127.0.0.1:18790/health` → `{"status":"ok"}`.
 - `exportPolicy`: `excludeSecrets`, `excludePrivateMemory`, `excludeCustomerData`.
 - Private memory (`MEMORY.md`, daily notes, the Obsidian vault) is tenant data and is never exported.
 - Browser bundle contains only the public ElevenLabs Agent ID; the ElevenLabs API key never reaches the client.
+- `/v1` requires `VOICE_PROXY_TOKEN`. Gateway tokens and API keys are written to root-only files (`0600` / `0700`), not world-readable unit files.
+- Recalled memory is treated as untrusted reference data; `<<TASK>>` markers are stripped before it is shown to the model.

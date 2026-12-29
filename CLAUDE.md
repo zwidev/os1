@@ -29,8 +29,8 @@ stacks/os1-voice-agent/
 ```
 
 ## Architecture (mirrors the live stack)
-- **Talk layer:** `agent-gateway/proxy.js` (env-driven, cross-platform) → Anthropic Claude; has server-side `web_search`; recalls memory by reading `MEMORY.md` + today's daily note.
-- **Do layer:** `<<TASK>>…<<END>>` → local OpenClaw gateway (background).
+- **Talk layer:** `agent-gateway/proxy.js` (env-driven, cross-platform) → Anthropic Claude; has server-side `web_search`; recalls memory by reading `MEMORY.md` + today's daily note. `/v1` requires `VOICE_PROXY_TOKEN` and fails closed if it is unset.
+- **Do layer:** `<<TASK>>…<<END>>` → local OpenClaw gateway (background), limited to workspace files, memory, and web lookup.
 - **Memory:** `memory-vault` runs `openclaw wiki init` + installs `os1-wiki-refresh.timer` (systemd, every 15 min: `memory index → wiki bridge import → wiki compile`).
 - Tenant served at `https://<username>.zencore.solutions` (UI at `/`, proxy at `/v1`). Gateway 18789, proxy 18790, Ollama 11434 (all loopback).
 
@@ -42,6 +42,7 @@ stacks/os1-voice-agent/
 
 ## Rules / gotchas
 - **No secrets, ever** — placeholders only. Run a secret scan before committing.
+- `VOICE_PROXY_TOKEN` is generated at install and stored in `/opt/os1/agent-gateway/voice-proxy.env` (0600). Do not put it in the repo or in the browser bundle.
 - This folder root (`CLAUDE.md`, `OS1_RUNBOOK.md`) stays OUT of the zencore repo — only `stacks/os1-voice-agent/` is copied in.
 - `install.sh` scripts target **Ubuntu** (apt, NodeSource, systemd, Ollama), run as **root**.
 - `install.sh` scripts are **untested on a real VPS** — needs a dev-tenant deploy. **Pin the `openclaw` npm version** before going live.

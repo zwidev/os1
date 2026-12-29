@@ -159,6 +159,7 @@ timer `os1-wiki-refresh.timer` (every 15 min) that runs the same index/bridge/co
 - **Voice ID:** `JSWO6cw2AyFE324d5kEr`
 - **Server URL:** set automatically by the start script to `https://<tunnel>/v1`.
 - The LLM type must be **`custom-llm`** and the URL must end in **`/v1`** (ElevenLabs appends `/chat/completions`).
+- The custom LLM **API key** must be the same `VOICE_PROXY_TOKEN` the proxy expects. `register-agent.sh` stores that secret and attaches it automatically.
 - Cap is ~15s to first response — the whole reason for the talk/do split.
 
 Manually re-point the agent (PowerShell), if needed:
@@ -201,6 +202,7 @@ Components: `agent-gateway` (runtime), `primary-llm` (Anthropic provider), `loca
 Target host: **Ubuntu VPS**, provisioner runs as root. Installs Node 20, `openclaw`, Ollama;
 registers `systemd` units `agent-gateway` + `voice-proxy`. Tenant served at
 `https://<username>.zencore.solutions` (UI at `/`, proxy at `/v1`).
+`/v1` requires `VOICE_PROXY_TOKEN` from `/opt/os1/agent-gateway/voice-proxy.env`. If that token is missing, the proxy rejects voice requests.
 
 > `myos1` (Windows) and `agentos1` (Ubuntu) are **separate copies**. Mirror any proxy/memory
 > change into both before shipping.
@@ -212,6 +214,7 @@ registers `systemd` units `agent-gateway` + `voice-proxy`. Tenant served at
 | Symptom | Cause | Fix |
 |---------|-------|-----|
 | ElevenLabs "LLM Cascade Error" | Response slower than ~15s | Talk/do split; proxy answers via Claude fast |
+| Voice turns fail with 401/503 | `VOICE_PROXY_TOKEN` missing, or ElevenLabs secret not updated | Re-run `voice-channel/install.sh` after confirming the token in `voice-proxy.env` |
 | Tunnel URL "could not be resolved" | `cloudflared` stopped (new URL each run) | Restart tunnel; start script re-PATCHes ElevenLabs |
 | Responses degraded to 29–88s | Stale OpenClaw sessions piling up | Avoided entirely by talk-layer = Claude direct |
 | "Files not on my desktop" | OneDrive-redirected Desktop (`D:\theonedrive\OneDrive\Desktop`) | Proxy injects real Desktop/Documents paths to the worker |

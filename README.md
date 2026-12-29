@@ -47,3 +47,4 @@ stacks/os1-voice-agent/
 Ubuntu VPS, provisioner runs as root. Installs Node 20 (NodeSource), `openclaw` (npm),
 Ollama (official script), and registers two `systemd` units (`agent-gateway`, `voice-proxy`).
 Tenant is served at `https://<username>.zencore.solutions` (dashboard at `/`, proxy at `/v1`).
+The proxy requires `VOICE_PROXY_TOKEN` (generated at install if unset). ElevenLabs sends it as a Bearer token.

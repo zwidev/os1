@@ -2,17 +2,20 @@
 # memory-vault install - create vault dirs and wire the embedding provider.
 # Runs after agent-gateway (config present) and local-inference (Ollama up).
 set -euo pipefail
+umask 077
 
 STATE_DIR="/opt/os1/.openclaw"
 WS="${STATE_DIR}/workspace"
 
 echo "[memory-vault] creating layout"
 mkdir -p "${WS}/memory" "${STATE_DIR}/wiki/main"
+chmod 700 "${STATE_DIR}" "${WS}" "${WS}/memory" "${STATE_DIR}/wiki" "${STATE_DIR}/wiki/main"
 [ -f "${WS}/MEMORY.md" ] || cat > "${WS}/MEMORY.md" <<'MD'
 # MEMORY
 
 Durable facts, preferences, and standing decisions. Loaded at session start.
 MD
+chmod 600 "${WS}/MEMORY.md"
 
 # Point OpenClaw memory search at the local Ollama embedding model.
 # The provisioner may instead set this via agents.defaults.memorySearch in openclaw.json.
@@ -27,9 +30,13 @@ if command -v openclaw >/dev/null 2>&1; then
   OPENCLAW_STATE_DIR="${STATE_DIR}" openclaw memory status || true
 fi
 
+# Re-apply private permissions after OpenClaw may have created files.
+chmod -R go-rwx "${WS}" "${STATE_DIR}/wiki" 2>/dev/null || true
+chmod 700 "${STATE_DIR}" "${WS}" "${STATE_DIR}/wiki" "${STATE_DIR}/wiki/main"
+
 # --- Auto-refresh: keep the wiki vault growing as memory grows (systemd timer) ---
 COMP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-install -m 0755 "${COMP_DIR}/wiki-refresh.sh" /opt/os1/wiki-refresh.sh
+install -m 0700 "${COMP_DIR}/wiki-refresh.sh" /opt/os1/wiki-refresh.sh
 
 cat > /etc/systemd/system/os1-wiki-refresh.service <<UNIT
 [Unit]

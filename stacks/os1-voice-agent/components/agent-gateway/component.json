@@ -21,8 +21,9 @@
     "OPENCLAW_PORT": "18789",
     "PROXY_PORT": "18790",
     "OPENCLAW_TOKEN": "{{GATEWAY_TOKEN}}",
+    "VOICE_PROXY_TOKEN": "{{VOICE_PROXY_TOKEN}}",
     "AUTH_PROFILE_PATH": "/opt/os1/.openclaw/agents/main/agent/auth-profiles.json",
     "STATUS_FILE": "/opt/os1/agent-gateway/task-status.json"
   },
-  "notes": "Secrets are injected at provision time from required credentials; none are committed to this repo."
+  "notes": "Secrets are injected at provision time from required credentials; none are committed to this repo. The voice proxy refuses /v1 requests unless VOICE_PROXY_TOKEN is set and presented as Authorization: Bearer. The OpenClaw worker is limited to workspace files, memory, and web lookup."
 }

@@ -4,6 +4,14 @@
 set -euo pipefail
 
 COMP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ENV_FILE="/opt/os1/agent-gateway/voice-proxy.env"
+
+# Reuse the token written by agent-gateway when the provisioner did not pass it.
+if [ -z "${VOICE_PROXY_TOKEN:-}" ] && [ -f "${ENV_FILE}" ]; then
+  VOICE_PROXY_TOKEN="$(awk -F= '$1=="VOICE_PROXY_TOKEN" { sub(/^[^=]+=/, ""); print; exit }' "${ENV_FILE}")"
+  export VOICE_PROXY_TOKEN
+fi
+: "${VOICE_PROXY_TOKEN:?missing VOICE_PROXY_TOKEN}"
 
 # Wait for the local proxy to be healthy before registering externally.
 for i in $(seq 1 30); do
