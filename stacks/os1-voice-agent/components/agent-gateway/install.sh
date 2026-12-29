@@ -12,6 +12,8 @@ STATE_DIR="${OS1_ROOT}/.openclaw"
 GW_DIR="${OS1_ROOT}/agent-gateway"
 ENV_FILE="${GW_DIR}/voice-proxy.env"
 COMP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+OPENCLAW_VERSION="${OPENCLAW_VERSION:-2026.12.23}"
+NODE_MAJOR_MIN=24
 
 echo "[agent-gateway] preparing directories"
 mkdir -p "${GW_DIR}" "${STATE_DIR}/agents/main/agent" "${STATE_DIR}/workspace" "${STATE_DIR}/wiki/main"
@@ -22,17 +24,55 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -y
 apt-get install -y curl ca-certificates openssl
 
-# --- Node.js (20+) ---
-if ! command -v node >/dev/null 2>&1; then
-  echo "[agent-gateway] installing Node.js 20"
-  curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
+node_major() {
+  node -p "process.versions.node.split('.')[0]" 2>/dev/null || echo 0
+}
+
+# Current OpenClaw requires Node 24. Node 20 silently installs the empty
+# openclaw@0.0.1 placeholder, which leaves the gateway with no binary.
+if ! command -v node >/dev/null 2>&1 || [ "$(node_major)" -lt "${NODE_MAJOR_MIN}" ]; then
+  echo "[agent-gateway] installing Node.js ${NODE_MAJOR_MIN}"
+  curl -fsSL "https://deb.nodesource.com/setup_${NODE_MAJOR_MIN}.x" | bash -
   apt-get install -y nodejs
 fi
 
-# --- OpenClaw runtime (pin a known-good version in production) ---
-if ! command -v openclaw >/dev/null 2>&1; then
-  echo "[agent-gateway] installing OpenClaw"
-  npm install -g openclaw
+if [ "$(node_major)" -lt "${NODE_MAJOR_MIN}" ]; then
+  echo "[agent-gateway] Node.js ${NODE_MAJOR_MIN}+ is required, found $(node -v 2>/dev/null || echo missing)"
+  exit 1
+fi
+
+openclaw_ok() {
+  command -v openclaw >/dev/null 2>&1 || return 1
+  local ver
+  ver="$(openclaw --version 2>/dev/null || true)"
+  [ -n "${ver}" ] || return 1
+  echo "${ver}" | grep -q '0\.0\.1' && return 1
+  return 0
+}
+
+# --- OpenClaw runtime (pinned) ---
+if ! openclaw_ok; then
+  echo "[agent-gateway] installing OpenClaw ${OPENCLAW_VERSION}"
+  # Global npm packages must stay executable; the install umask is 077.
+  umask 022
+  if npm install -g --allow-scripts=openclaw,esbuild,protobufjs "openclaw@${OPENCLAW_VERSION}"; then
+    :
+  else
+    npm install -g "openclaw@${OPENCLAW_VERSION}"
+  fi
+  umask 077
+fi
+
+if ! openclaw_ok; then
+  echo "[agent-gateway] OpenClaw binary is missing or is the empty 0.0.1 placeholder"
+  exit 1
+fi
+
+OPENCLAW_BIN="$(command -v openclaw)"
+NODE_BIN="$(command -v node)"
+if [ -z "${OPENCLAW_BIN}" ] || [ -z "${NODE_BIN}" ]; then
+  echo "[agent-gateway] node or openclaw is not on PATH"
+  exit 1
 fi
 
 read_env_value() {
@@ -58,21 +98,16 @@ sed "s/{{GATEWAY_TOKEN}}/${GATEWAY_TOKEN}/g" \
   "${COMP_DIR}/config.template.json" > "${STATE_DIR}/openclaw.json"
 chmod 600 "${STATE_DIR}/openclaw.json"
 
-# --- Anthropic auth profile (key from required credential) ---
-echo "[agent-gateway] writing auth profile"
-cat > "${STATE_DIR}/agents/main/agent/auth-profiles.json" <<JSON
-{
-  "version": 1,
-  "profiles": {
-    "anthropic:default": {
-      "type": "api_key",
-      "provider": "anthropic",
-      "key": "${PRIMARY_LLM_API_KEY:-}"
-    }
-  }
-}
-JSON
-chmod 600 "${STATE_DIR}/agents/main/agent/auth-profiles.json"
+# Current OpenClaw treats auth-profiles.json as a retired file and then refuses
+# model auth until `openclaw doctor --fix`. Keep the key in the root-only env
+# file for the voice proxy, and store it in the OpenClaw auth database.
+if [ -n "${PRIMARY_LLM_API_KEY:-}" ]; then
+  echo "[agent-gateway] storing Anthropic key in the OpenClaw auth store"
+  printf '%s\n' "${PRIMARY_LLM_API_KEY}" | OPENCLAW_STATE_DIR="${STATE_DIR}" \
+    openclaw models auth paste-api-key --provider anthropic --profile-id anthropic:default \
+    >/dev/null 2>&1 || echo "[agent-gateway] WARN: OpenClaw auth store was not updated"
+  chmod 600 "${STATE_DIR}/openclaw.json" || true
+fi
 
 # --- Voice proxy ---
 echo "[agent-gateway] installing voice proxy"
@@ -83,11 +118,14 @@ chmod 600 "${GW_DIR}/proxy.js" "${GW_DIR}/proxy-lib.js"
 chmod 600 "${GW_DIR}/task-status.json"
 
 # Secrets live in a root-only EnvironmentFile, not in the world-readable unit.
+# ANTHROPIC_API_KEY is stored here so the proxy still talks after OpenClaw
+# archives the retired auth-profiles.json file.
 cat > "${ENV_FILE}" <<ENV
 OPENCLAW_PORT=18789
 PROXY_PORT=18790
 OPENCLAW_TOKEN=${GATEWAY_TOKEN}
 VOICE_PROXY_TOKEN=${VOICE_PROXY_TOKEN}
+ANTHROPIC_API_KEY=${PRIMARY_LLM_API_KEY:-}
 AUTH_PROFILE_PATH=${STATE_DIR}/agents/main/agent/auth-profiles.json
 STATUS_FILE=${GW_DIR}/task-status.json
 WORK_DIR=${STATE_DIR}/workspace
@@ -101,7 +139,7 @@ Description=OS1 OpenClaw Gateway
 After=network-online.target
 [Service]
 Environment=OPENCLAW_STATE_DIR=${STATE_DIR}
-ExecStart=$(command -v openclaw) gateway --port 18789
+ExecStart=${OPENCLAW_BIN} gateway --port 18789
 Restart=always
 RestartSec=3
 [Install]
@@ -116,7 +154,7 @@ Description=OS1 Voice Proxy
 After=agent-gateway.service
 [Service]
 EnvironmentFile=${ENV_FILE}
-ExecStart=$(command -v node) ${GW_DIR}/proxy.js
+ExecStart=${NODE_BIN} ${GW_DIR}/proxy.js
 Restart=always
 RestartSec=3
 [Install]

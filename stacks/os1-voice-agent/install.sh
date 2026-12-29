@@ -21,7 +21,8 @@ C="${STACK_DIR}/components"
 echo "==> [10] agent-gateway (runtime)"
 bash "${C}/agent-gateway/install.sh"
 
-echo "==> [20] primary-llm (inference-provider) - wired by agent-gateway, no install step"
+echo "==> [20] primary-llm (inference-provider)"
+bash "${C}/primary-llm/install.sh"
 
 echo "==> [30] local-inference (Ollama embeddings)"
 bash "${C}/local-inference/install.sh" || echo "WARN: local-inference optional; continuing"

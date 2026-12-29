@@ -21,4 +21,13 @@ describe('OpenClaw least-privilege template', () => {
       assert.ok(cfg.tools.deny.includes(name), `expected deny list to include ${name}`);
     }
   });
+
+  it('uses current OpenClaw keys so the gateway can start', () => {
+    assert.equal(cfg._comment, undefined);
+    assert.equal(cfg.memory, undefined);
+    assert.equal(cfg.gateway.controlUi, undefined);
+    assert.equal(cfg.gateway.nodes.denyCommands, undefined);
+    assert.ok(Array.isArray(cfg.gateway.nodes.commands.deny));
+    assert.equal(cfg.plugins.entries.ollama.config, undefined);
+  });
 });

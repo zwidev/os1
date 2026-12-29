@@ -17,7 +17,11 @@ ENV
 
 echo "[os1-dashboard] building UI"
 cd "${UI_DIR}"
-npm install --no-audit --no-fund
+if npm install --help 2>/dev/null | grep -q -- '--allow-scripts'; then
+  npm install --no-audit --no-fund --allow-scripts=esbuild
+else
+  npm install --no-audit --no-fund
+fi
 npm run build
 
 echo "[os1-dashboard] publishing bundle to ${SERVE_DIR}"
