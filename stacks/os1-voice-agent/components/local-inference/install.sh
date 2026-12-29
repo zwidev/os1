@@ -3,12 +3,23 @@
 # Idempotent.
 set -euo pipefail
 
+export DEBIAN_FRONTEND=noninteractive
+if ! command -v zstd >/dev/null 2>&1; then
+  echo "[local-inference] installing zstd (required by the Ollama installer)"
+  apt-get update -y
+  apt-get install -y zstd
+fi
+
 if ! command -v ollama >/dev/null 2>&1; then
   echo "[local-inference] installing Ollama"
   curl -fsSL https://ollama.com/install.sh | sh
 fi
 
 systemctl enable --now ollama 2>/dev/null || true
+if ! curl -sf http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then
+  echo "[local-inference] starting Ollama without systemd"
+  nohup ollama serve >/var/log/os1-ollama.log 2>&1 &
+fi
 
 for i in {1..12}; do
   curl -sf http://127.0.0.1:11434/api/tags >/dev/null 2>&1 && break

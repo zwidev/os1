@@ -3,10 +3,7 @@ import { Mic, MicOff, Phone, PhoneOff, MessageSquare } from "lucide-react";
 import { OS1Animation } from "./OS1Animation";
 import { AudioVisualizer } from "./AudioVisualizer";
 import "./OS1Animation.css";
-import {
-  useElevenLabsAgent,
-  type ChatMessage,
-} from "@/hooks/useElevenLabsAgent";
+import { useElevenLabsAgent } from "@/hooks/useElevenLabsAgent";
 
 export function ElevenLabsChat() {
   const [showLoadingAnimation, setShowLoadingAnimation] = useState(false);
@@ -19,7 +16,6 @@ export function ElevenLabsChat() {
     connect,
     disconnect,
     toggleMicrophone,
-    sendTextMessage,
     isConnected,
     isConnecting,
     isMicEnabled,

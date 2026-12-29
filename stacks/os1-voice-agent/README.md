@@ -47,6 +47,8 @@ The public `/v1` route is authenticated. ElevenLabs stores `VOICE_PROXY_TOKEN` a
 
 ## Deploy
 
+The installer needs Node.js 24+ and a pinned OpenClaw release. Node 20 cannot install current OpenClaw.
+
 Provisioner reads `stack.json` and runs each component's `install.sh` in `installOrder`. Manual/dev-tenant equivalent:
 
 ```bash

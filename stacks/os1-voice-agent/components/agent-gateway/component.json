@@ -4,7 +4,7 @@
   "name": "OS1 Agent Gateway",
   "version": "0.1.0",
   "summary": "OpenClaw gateway plus the OS1 voice proxy. The proxy answers ElevenLabs fast via Claude (talking layer) and dispatches real tasks to OpenClaw's tools in the background (doing layer).",
-  "runtime": "node>=20",
+  "runtime": "node>=24",
   "installScript": "install.sh",
   "configTemplate": "config.template.json",
   "ports": [

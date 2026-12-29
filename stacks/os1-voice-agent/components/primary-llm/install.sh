@@ -10,7 +10,8 @@ if [ -z "${PRIMARY_LLM_API_KEY:-}" ]; then
 fi
 
 CONFIG="/opt/os1/.openclaw/openclaw.json"
-AUTH_PROFILE="/opt/os1/.openclaw/agents/main/agent/auth-profiles.json"
+ENV_FILE="/opt/os1/agent-gateway/voice-proxy.env"
+STATE_DIR="/opt/os1/.openclaw"
 
 if [ ! -f "${CONFIG}" ]; then
   echo "[primary-llm] Config not found at ${CONFIG} — run agent-gateway install first"
@@ -30,8 +31,7 @@ cfg.auth = cfg.auth || {};
 cfg.auth.profiles = cfg.auth.profiles || {};
 cfg.auth.profiles['anthropic:default'] = {
   provider: 'anthropic',
-  mode: 'api_key',
-  apiKey: process.env.PRIMARY_LLM_API_KEY
+  mode: 'api_key'
 };
 fs.writeFileSync('${CONFIG}', JSON.stringify(cfg, null, 2), { mode: 0o600 });
 fs.chmodSync('${CONFIG}', 0o600);
@@ -42,7 +42,7 @@ cfg = json.load(open('${CONFIG}'))
 cfg['agents']['defaults']['model']['primary'] = 'anthropic/claude-sonnet-4-6'
 cfg.setdefault('plugins', {}).setdefault('entries', {})['anthropic'] = {'enabled': True}
 cfg.setdefault('auth', {}).setdefault('profiles', {})['anthropic:default'] = {
-  'provider': 'anthropic', 'mode': 'api_key', 'apiKey': os.environ['PRIMARY_LLM_API_KEY']
+  'provider': 'anthropic', 'mode': 'api_key'
 }
 with open('${CONFIG}', 'w') as f:
     json.dump(cfg, f, indent=2)
@@ -52,18 +52,22 @@ print('[primary-llm] Done — primary model: anthropic/claude-sonnet-4-6')
 
 chmod 600 "${CONFIG}"
 
-# Keep the already-protected auth profile in sync with the supplied key.
-mkdir -p "$(dirname "${AUTH_PROFILE}")"
-cat > "${AUTH_PROFILE}" <<JSON
-{
-  "version": 1,
-  "profiles": {
-    "anthropic:default": {
-      "type": "api_key",
-      "provider": "anthropic",
-      "key": "${PRIMARY_LLM_API_KEY}"
-    }
-  }
-}
-JSON
-chmod 600 "${AUTH_PROFILE}"
+if [ -f "${ENV_FILE}" ]; then
+  tmp="$(mktemp)"
+  awk -v key="${PRIMARY_LLM_API_KEY}" '
+    BEGIN { found=0 }
+    $0 ~ /^ANTHROPIC_API_KEY=/ { print "ANTHROPIC_API_KEY=" key; found=1; next }
+    { print }
+    END { if (!found) print "ANTHROPIC_API_KEY=" key }
+  ' "${ENV_FILE}" > "${tmp}"
+  cat "${tmp}" > "${ENV_FILE}"
+  rm -f "${tmp}"
+  chmod 600 "${ENV_FILE}"
+fi
+
+if command -v openclaw >/dev/null 2>&1; then
+  printf '%s\n' "${PRIMARY_LLM_API_KEY}" | OPENCLAW_STATE_DIR="${STATE_DIR}" \
+    openclaw models auth paste-api-key --provider anthropic --profile-id anthropic:default \
+    >/dev/null 2>&1 || echo "[primary-llm] WARN: OpenClaw auth store was not updated"
+  chmod 600 "${CONFIG}" || true
+fi

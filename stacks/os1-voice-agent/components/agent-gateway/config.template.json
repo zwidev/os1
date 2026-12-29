@@ -1,5 +1,4 @@
 {
-  "_comment": "OpenClaw gateway config template. Primary model defaults to Qwen2.5-14B. If the optional primary-llm component runs with an Anthropic key, it patches model.primary to Claude Sonnet and enables the anthropic plugin. {{PLACEHOLDERS}} are filled by the ZenCore provisioner. NO real secrets live in this file.",
   "agents": {
     "defaults": {
       "workspace": "/opt/os1/.openclaw/workspace",
@@ -21,23 +20,21 @@
     },
     "port": 18789,
     "bind": "loopback",
-    "controlUi": { "allowInsecureAuth": false },
     "http": {
       "endpoints": {
         "chatCompletions": { "enabled": true }
       }
     },
     "nodes": {
-      "denyCommands": [
-        "camera.snap", "camera.clip", "screen.record",
-        "contacts.add", "calendar.add", "reminders.add",
-        "sms.send", "sms.search",
-        "system.run"
-      ]
+      "commands": {
+        "deny": [
+          "camera.snap", "camera.clip", "screen.record",
+          "contacts.add", "calendar.add", "reminders.add",
+          "sms.send", "sms.search",
+          "system.run"
+        ]
+      }
     }
-  },
-  "memory": {
-    "backend": "builtin"
   },
   "tools": {
     "profile": "coding",
@@ -66,19 +63,14 @@
   "plugins": {
     "entries": {
       "ollama": {
-        "enabled": true,
-        "config": {
-          "baseUrl": "http://127.0.0.1:11434"
-        }
+        "enabled": true
       },
       "anthropic": {
         "enabled": false
       },
       "memory-core": {
         "enabled": true,
-        "config": {
-          "dreaming": { "enabled": true, "frequency": "0 3 * * *" }
-        }
+        "config": {}
       },
       "memory-wiki": {
         "enabled": true,
@@ -86,7 +78,7 @@
           "vault": { "path": "/opt/os1/.openclaw/wiki/main", "renderMode": "obsidian" },
           "obsidian": { "enabled": true, "vaultName": "OS1 Memory" },
           "bridge": { "enabled": true, "indexDailyNotes": true, "indexMemoryRoot": true, "followMemoryEvents": true },
-          "render": { "preserveHumanBlocks": true, "createBacklinks": true, "createDashboards": true }
+          "render": { "createBacklinks": true, "createDashboards": true }
         }
       }
     }
